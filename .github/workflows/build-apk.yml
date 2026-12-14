@@ -44,14 +44,11 @@ jobs:
           npx cap sync android
 
       - name: Build Debug APK
-        env:
-          JAVA_TOOL_OPTIONS: "-Dorg.gradle.java.home=$JAVA_HOME"
         run: |
+          find android -type f \( -name "*.gradle" -o -name "*.gradle.kts" -o -name "*.java" \) -exec sed -i 's/VERSION_21/VERSION_17/g; s/sourceCompatibility JavaVersion.VERSION_21/sourceCompatibility JavaVersion.VERSION_17/g; s/targetCompatibility JavaVersion.VERSION_21/targetCompatibility JavaVersion.VERSION_17/g' {} +
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug \
-            -Dorg.gradle.jvmargs="-Xmx3g" \
-            --no-daemon
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
