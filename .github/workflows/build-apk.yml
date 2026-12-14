@@ -14,12 +14,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: "temurin"
           java-version: "17"
@@ -27,18 +27,12 @@ jobs:
       - name: Prepare web folder (www)
         run: |
           mkdir -p www
-          for item in *; do
-            if [ "$item" != "www" ] && [ "$item" != ".github" ] && [ "$item" != "node_modules" ] && [ "$item" != "android" ]; then
-              cp -r "$item" www/ 2>/dev/null || true
-            fi
-          done
-          if [ ! -f "www/index.html" ]; then
-            FIRST_HTML=$(find www -maxdepth 2 -name "*.html" | head -n 1)
-            if [ -n "$FIRST_HTML" ]; then
-              cp "$FIRST_HTML" www/index.html
-            fi
+          if [ -f "index.html" ]; then
+            cp "index.html" www/index.html
+          else
+            FIRST_HTML=$(find . -maxdepth 2 -name "*.html" ! -path "./.github/*" | head -n 1)
+            cp "$FIRST_HTML" www/index.html
           fi
-          ls -la www
 
       - name: Initialize Capacitor & Android
         run: |
@@ -50,10 +44,14 @@ jobs:
           npx cap sync android
 
       - name: Build Debug APK
+        env:
+          JAVA_TOOL_OPTIONS: "-Dorg.gradle.java.home=$JAVA_HOME"
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug \
+            -Dorg.gradle.jvmargs="-Xmx3g" \
+            --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
