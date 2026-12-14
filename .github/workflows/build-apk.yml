@@ -27,12 +27,18 @@ jobs:
       - name: Prepare web folder (www)
         run: |
           mkdir -p www
-          cp -r index.html www/ 2>/dev/null || true
           for item in *; do
-            if [ "$item" != "www" ] && [ "$item" != ".github" ] && [ "$item" != "node_modules" ]; then
+            if [ "$item" != "www" ] && [ "$item" != ".github" ] && [ "$item" != "node_modules" ] && [ "$item" != "android" ]; then
               cp -r "$item" www/ 2>/dev/null || true
             fi
           done
+          if [ ! -f "www/index.html" ]; then
+            FIRST_HTML=$(find www -maxdepth 2 -name "*.html" | head -n 1)
+            if [ -n "$FIRST_HTML" ]; then
+              cp "$FIRST_HTML" www/index.html
+            fi
+          fi
+          ls -la www
 
       - name: Initialize Capacitor & Android
         run: |
@@ -41,6 +47,7 @@ jobs:
           npx cap init "BETO" "com.beto.app" --web-dir=www
           npx cap add android
           npx cap copy android
+          npx cap sync android
 
       - name: Build Debug APK
         run: |
